@@ -1,0 +1,258 @@
+import React, { useState, useEffect } from 'react';
+import { Gift, Trees, Snowflake, Bell, Star, Heart, Music, Zap, RefreshCw, Trophy, Copy, Check, Sparkles } from 'lucide-react';
+
+// 定義遊戲卡片數據
+const CARD_DATA = [
+  { name: 'gift', icon: <Gift className="w-10 h-10 text-red-500" /> },
+  { name: 'tree', icon: <Trees className="w-10 h-10 text-green-600" /> },
+  { name: 'snowflake', icon: <Snowflake className="w-10 h-10 text-sky-400" /> },
+  { name: 'bell', icon: <Bell className="w-10 h-10 text-yellow-500" /> },
+  { name: 'star', icon: <Star className="w-10 h-10 text-amber-400" /> },
+  { name: 'heart', icon: <Heart className="w-10 h-10 text-rose-500" /> },
+  { name: 'music', icon: <Music className="w-10 h-10 text-purple-500" /> },
+  { name: 'zap', icon: <Zap className="w-10 h-10 text-orange-400" /> },
+];
+
+export default function ChristmasMemoryGame() {
+  const [cards, setCards] = useState([]);
+  const [flipped, setFlipped] = useState([]);
+  const [solved, setSolved] = useState([]);
+  const [disabled, setDisabled] = useState(false);
+  const [moves, setMoves] = useState(0);
+  const [won, setWon] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const discountCode = "XMAS-2025-FUN";
+
+  // 初始化遊戲
+  const initializeGame = () => {
+    // 複製並打亂卡片
+    const shuffledCards = [...CARD_DATA, ...CARD_DATA]
+      .sort(() => Math.random() - 0.5)
+      .map((card, index) => ({ ...card, id: index }));
+
+    setCards(shuffledCards);
+    setFlipped([]);
+    setSolved([]);
+    setMoves(0);
+    setWon(false);
+    setDisabled(false);
+    setCopied(false);
+  };
+
+  useEffect(() => {
+    initializeGame();
+  }, []);
+
+  // 處理卡片點擊
+  const handleClick = (id) => {
+    // 防止重複點擊同一張、點擊已解決的、或在動畫鎖定時點擊
+    if (disabled || solved.includes(id) || flipped.includes(id)) return;
+
+    if (flipped.length === 0) {
+      setFlipped([id]);
+      return;
+    }
+
+    if (flipped.length === 1) {
+      setDisabled(true);
+      setFlipped([...flipped, id]);
+      setMoves((m) => m + 1);
+      checkForMatch(id);
+    }
+  };
+
+  // 檢查是否配對
+  const checkForMatch = (secondId) => {
+    const firstId = flipped[0];
+    const firstCard = cards.find((c) => c.id === firstId);
+    const secondCard = cards.find((c) => c.id === secondId);
+
+    if (firstCard.name === secondCard.name) {
+      setSolved((prev) => [...prev, firstId, secondId]);
+      setFlipped([]);
+      setDisabled(false);
+    } else {
+      setTimeout(() => {
+        setFlipped([]);
+        setDisabled(false);
+      }, 1000);
+    }
+  };
+
+  // 檢查勝利條件
+  useEffect(() => {
+    if (cards.length > 0 && solved.length === cards.length) {
+      setTimeout(() => setWon(true), 500);
+    }
+  }, [solved, cards]);
+
+  // 複製折扣碼
+  const handleCopy = () => {
+    const code = discountCode;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => triggerCopyFeedback());
+    } else {
+      const textArea = document.createElement("textarea");
+      textArea.value = code;
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        triggerCopyFeedback();
+      } catch (err) {
+        console.error('Copy failed', err);
+      }
+      document.body.removeChild(textArea);
+    }
+  };
+
+  const triggerCopyFeedback = () => {
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 relative overflow-hidden">
+      
+      {/* 背景裝飾 */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-red-50 to-green-50 opacity-70"></div>
+        <div className="absolute -top-10 -left-10 w-64 h-64 bg-red-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"></div>
+        <div className="absolute top-20 right-0 w-72 h-72 bg-green-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" style={{ animationDelay: '2s' }}></div>
+        <div className="absolute -bottom-20 left-20 w-80 h-80 bg-yellow-100 rounded-full mix-blend-multiply filter blur-3xl opacity-40 animate-pulse" style={{ animationDelay: '1s' }}></div>
+      </div>
+
+      <div className="relative z-10 w-full max-w-md flex flex-col items-center">
+        
+        {/* 遊戲標題與狀態板 */}
+        <div className="bg-white/80 backdrop-blur-md rounded-2xl shadow-xl w-full p-6 mb-6 border border-white/50">
+          <div className="flex justify-between items-center mb-4">
+            <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+              <Trees className="text-green-600" /> 聖誕記憶配對
+            </h1>
+            <button 
+              onClick={initializeGame}
+              className="p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-600"
+              title="重新開始"
+            >
+              <RefreshCw size={20} />
+            </button>
+          </div>
+          
+          <div className="flex justify-between items-center bg-slate-50 rounded-xl p-3 border border-slate-100">
+            <div className="flex flex-col">
+              <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Moves</span>
+              <span className="text-2xl font-bold text-slate-700 font-mono">{String(moves).padStart(2, '0')}</span>
+            </div>
+            <div className="flex flex-col items-end">
+               <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Progress</span>
+               <div className="flex items-center gap-1">
+                 <span className="text-lg font-bold text-green-600">
+                   {Math.round((solved.length / cards.length) * 100)}%
+                 </span>
+               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 遊戲網格 */}
+        <div className="grid grid-cols-4 gap-3 w-full perspective-1000">
+          {cards.map((card) => {
+            const isFlipped = flipped.includes(card.id) || solved.includes(card.id);
+            const isSolved = solved.includes(card.id);
+
+            return (
+              <div
+                key={card.id}
+                onClick={() => handleClick(card.id)}
+                className={`
+                  relative aspect-square cursor-pointer transition-all duration-500
+                  ${isSolved ? 'opacity-0 scale-50 pointer-events-none' : 'opacity-100 scale-100'} 
+                  /* 讓消失的卡片保留佔位，但不可見，保持網格整齊。如果想要保留卡片在場上，請移除 opacity-0 */
+                `}
+                style={{ transformStyle: 'preserve-3d' }}
+              >
+                {/* 讓已配對的卡片留在場上並顯示為完成狀態，稍微修改上面的邏輯 */}
+                <div className={`
+                  w-full h-full absolute transition-all duration-500 rounded-xl shadow-sm border-b-4 
+                  ${isSolved ? 'border-green-300 translate-y-1' : 'border-red-800 hover:-translate-y-1 hover:shadow-md'}
+                `}
+                style={{ 
+                  transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                  transformStyle: 'preserve-3d'
+                }}
+                >
+                  {/* 背面 (紅色聖誕圖案) */}
+                  <div 
+                    className="absolute inset-0 bg-red-600 rounded-xl flex items-center justify-center backface-hidden"
+                    style={{ backfaceVisibility: 'hidden' }}
+                  >
+                    <Sparkles className="text-red-200 w-8 h-8 opacity-50" />
+                  </div>
+
+                  {/* 正面 (白色內容) */}
+                  <div 
+                    className={`absolute inset-0 bg-white rounded-xl flex items-center justify-center backface-hidden border-2 ${isSolved ? 'border-green-400 bg-green-50' : 'border-slate-100'}`}
+                    style={{ 
+                      backfaceVisibility: 'hidden', 
+                      transform: 'rotateY(180deg)' 
+                    }}
+                  >
+                    {card.icon}
+                    {isSolved && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-green-500/20 rounded-xl animate-pulse">
+                        <Check className="text-green-600 w-8 h-8" strokeWidth={3} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* 勝利彈窗 */}
+        {won && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-4">
+             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-500" onClick={() => {}}></div>
+             
+             <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-sm w-full text-center relative z-10 animate-in zoom-in-95 duration-300 border-4 border-green-100">
+                <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-gradient-to-tr from-yellow-300 to-yellow-500 p-4 rounded-full shadow-lg border-4 border-white">
+                  <Trophy className="w-10 h-10 text-white" fill="currentColor" />
+                </div>
+
+                <h2 className="mt-8 text-2xl font-bold text-slate-800">Ho Ho Ho!</h2>
+                <p className="text-slate-500 mt-2 mb-6">您僅用了 <strong className="text-green-600">{moves}</strong> 步就完成了挑戰！</p>
+
+                <div className="bg-red-50 border border-red-100 rounded-xl p-4 mb-6 relative group cursor-pointer hover:bg-red-100 transition-colors" onClick={handleCopy}>
+                  <p className="text-xs text-red-400 font-bold uppercase tracking-widest mb-1">Christmas Gift Code</p>
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-xl font-mono font-bold text-red-600 tracking-wider border-b-2 border-red-200 pb-1">
+                      {discountCode}
+                    </span>
+                  </div>
+                  <div className="absolute top-1/2 right-3 -translate-y-1/2 text-red-300 group-hover:text-red-500 transition-colors">
+                    {copied ? <Check size={18} /> : <Copy size={18} />}
+                  </div>
+                  {copied && (
+                    <div className="absolute -top-8 right-0 bg-slate-800 text-white text-xs px-2 py-1 rounded shadow-lg animate-in fade-in slide-in-from-bottom-2">
+                      Copied!
+                    </div>
+                  )}
+                </div>
+
+                <button 
+                  onClick={initializeGame}
+                  className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-green-200 transition-all active:scale-95 flex items-center justify-center gap-2"
+                >
+                  <RefreshCw size={18} /> 再玩一次
+                </button>
+             </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
